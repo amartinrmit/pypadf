@@ -315,7 +315,7 @@ class padfcl:
                  zcorr = map_coordinates(self.corrvol[ic,jc,:], [acs], order=zorder) 
                  zcorr +=  map_coordinates(self.corrvol[ic,jc,:], [acs2], order=zorder) 
 
-                 zmatinv = sp.linalg.pinv( zmat, cond=0.5 )
+                 zmatinv = sp.linalg.pinv( zmat, atol=0.5 )
                  tmp = np.dot( zmatinv.transpose(), zcorr )
                  
               elif method=='legendre':
@@ -402,7 +402,7 @@ class padfcl:
               
              # CALCULATE AND INVERT FMAT; MAY NOT HAVE TO INVERT JUST SOLVE
              mat = self.fmat( qln1, qln2 )
-             #matinv = sp.linalg.pinv2( mat, cond=0.5)
+             #matinv = sp.linalg.pinv2( mat, rcond=0.5)
               
 
              if interpolate==True:
@@ -1120,7 +1120,7 @@ class padfcl:
                  zcorr = map_coordinates(corr_interp[iq,iq2,:], [acs], order=zorder) 
                  zcorr +=  map_coordinates(corr_interp[iq,iq2,:], [acs2], order=zorder) 
 
-                 zmatinv = sp.linalg.pinv( zmat, cond=0.5 )
+                 zmatinv = sp.linalg.pinv( zmat, atol=0.5 )
                  tmp = np.dot( zmatinv.transpose(), zcorr )
                  
  

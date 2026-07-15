@@ -278,6 +278,10 @@ class paramsCORR(params):
                  help="output the sum of the odd and even frame correlation functions",
                  nargs=1,header=ch[0],pathflag=False)
 
+        self.add_parameter("h5datafield", "/entry", cmdline="--h5datafield",cmdline2="-hdf", 
+                 help="if the samplepath is a .h5 file, then specify the field containing the diffraction data",
+                 nargs=1,header=ch[0],pathflag=False)
+
     def read_config_file(self):
         """Read the values of the input parameters from a text (config) file.
         
@@ -305,7 +309,9 @@ class paramsCORR(params):
             
            List is stored in self.flist
         """
-
+        self.fromlist = True #set the field to determine if it is a list
+        self.ish5data = False
+        
         strsamplepath = str(self.samplepath.resolve())        
         base = os.path.splitext(strsamplepath)
         if len(base[1])==0:
@@ -314,6 +320,10 @@ class paramsCORR(params):
             self.flist = []
             for line in open(self.samplepath,'r'):
                 self.flist.append(line)
+        elif base[1]==".h5":
+            self.flist = [strsamplepath]
+            self.fromlist = False
+            self.ish5data = True
         else:
             try:
                 self.flist = glob.glob(strsamplepath)

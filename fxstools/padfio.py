@@ -20,6 +20,7 @@ import imageio
 import os
 import struct
 import h5py
+import hdf5plugin
 from PIL import Image
 import pathlib
 
@@ -232,6 +233,7 @@ def h5read(filename, field="data/data1"):
         intensity values only; no colour dimension
 
     """
+    print( filename, field )
     h5file = h5py.File(filename, "r")
     # print field
     h5data = h5file[field]

@@ -39,16 +39,19 @@ if __name__ == '__main__':
     #
     #print( "!DEBUG py3corrrelation nx ny", p.nx, p.ny)
     if p.nx==-1 or p.ny==-1:
-        testimage = padfio.read_image(p.flist[0]) 
-        p.nx, p.ny = testimage.shape[0], testimage.shape[1]
+        image = padfio.read_image(p.flist[0], h5field=p.h5datafield)
+        if  image.ndim == 2:
+            p.nx, p.ny = image.shape[0], image.shape[1]
+        elif image.ndim == 3:
+            p.nx, p.ny = image.shape[1], image.shape[2]
         #print( "!!!DEBUG py3corrrelation nx ny", p.nx, p.ny, testimage.shape)
 
 
     #
     # Set up an instance of the correlation class
     #
-    #print("DEBUG rebin:,", p.rebin)
-    corr = correlation.correlation(path=p.outpath, tag=p.tag, flist=p.flist,
+    print(p.maskflag)
+    corr = correlation.correlation(path=p.outpath, tag=p.tag, flist=p.samplepath, dps=image,
                  nx=p.nx, ny=p.ny, wl=p.wl, pw=p.pw, dz=p.dz, nth=p.nth,
                  nthreads=p.nthreads, npatterns=p.npatterns, 
                  mask_flag=p.maskflag, crop_flag=p.cropflag, 
@@ -56,7 +59,8 @@ if __name__ == '__main__':
                  dp_shift_flag=p.dp_shift_flag, 
                  shiftx=p.shiftx, shifty=p.shifty,
                  maskname=p.path_to_string(p.maskname), rebin=p.rebin, nstart=p.nstart,
-                 outputdp=p.outputdp, corrtype=p.corrtype)
+                 outputdp=p.outputdp, corrtype=p.corrtype, fromlist=p.fromlist)
+    
     #
     # Check the rebin and crop values
     #
