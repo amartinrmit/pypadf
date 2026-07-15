@@ -16,6 +16,7 @@ import os
 import numpy as np
 import multiprocessing as mp
 import sys
+import matplotlib.pyplot as plt
 
 #from padfpy import diffraction
 #from padfpy import io
@@ -45,7 +46,7 @@ def random_oddeven_index( npatterns, oddeven):
         integer can be odd or even according to the value of oddeven
     """
 
-    m = np.int(np.random.rand() * npatterns/2)
+    m = np.intp(np.random.rand() * npatterns/2)
     if oddeven==0:
         m = 2*m
     elif oddeven==1:
@@ -189,7 +190,7 @@ class correlation:
         self.set_bg_diff_flags(corrtype)
         self.outputdp = outputdp
         self.flist = flist
-        self.dps = []
+        self.dps = dps
         self.fromlist = fromlist
 
 
@@ -282,7 +283,8 @@ class correlation:
 
     def calculate_correlation_v2(self):
 
- 
+        print( "<debug correlation2.py> type dps", type(self.dps) )
+        
         if self.mask_flag == 1:
             mask_scb = self.mask_scb 
 
@@ -404,7 +406,7 @@ class correlation:
            
             self.nx = image.shape[0]
             
-            if self.outputdp:
+            if self.outputdp and i==0:
                 self.dpname = io.makefname( self.path, self.tag, "diffraction_"+str(j), ".npy")               
                 np.save(self.dpname, image)
 
@@ -416,7 +418,11 @@ class correlation:
             else:
                 dps = [image]
 
-            polar = self.ac.polar_plot_with_qbins( dps[0], self.qbins, self.nth, 0, 2*np.pi, self.cx, self.cy, False)
+            polar = self.ac.polar_plot_with_qbins( dps[0]*self.mask_scb, self.qbins, self.nth, 0, 2*np.pi, self.cx, self.cy, False)
+            if self.outputdp and i==0:
+                self.polarname = io.makefname( self.path, self.tag, "polar_"+str(j), ".npy")               
+                np.save(self.polarname, polar*self.maskpolar)
+            
             if len(dps) == 2:
                 polar2 = self.ac.polar_plot_with_qbins( dps[1], self.qbins, self.nth, 0, 2*np.pi, self.cx, self.cy, False)
             else:
@@ -729,15 +735,26 @@ class correlation:
     def load_mask_from_file(self):
 
         if self.mask_flag == 1:
+            print("<correlation load mask debug>", self.maskname)
             self.mask = io.read_image(self.maskname, nx=self.nxorig, ny=self.nyorig).astype(np.float64)
             self.mask *= 1.0 / np.max(self.mask)
             self.mask_scb = self.shift_crop_bin(self.mask, True)
-         
+
+            plt.imshow( self.mask)
+            plt.savefig(io.makefname( self.path, self.tag, "mask", ".png")    )
+            plt.figure()
+            plt.imshow( self.mask_scb)
+            plt.savefig(io.makefname( self.path, self.tag, "mask_scb", ".png"))
+            plt.show()
+
+            np.save(io.makefname( self.path, self.tag, "mask", ".npy"), self.mask )
+            np.save(io.makefname( self.path, self.tag, "mask_scb", ".npy"), self.mask_scb )
+            
             #make the polar representation of the mask
             self.maskpolar = self.ac.polar_plot_with_qbins( self.mask_scb, self.qbins, self.nth, 0, 2*np.pi, self.cx, self.cy, False)
             self.maskpolar[ self.maskpolar <0.95 ] = 0
             self.maskpolar[ self.maskpolar >= 0.95 ] = 1
-
+            np.save(io.makefname( self.path, self.tag, "maskpolar", ".npy"), self.maskpolar )
 
     def calculate_mask_correlation(self):
         """
