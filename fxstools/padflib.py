@@ -1060,14 +1060,14 @@ class padfcl:
               #qln1 = self.blqq.jnuzeros[0,iq] / (2*np.pi*self.rmax)
               #qln2 = self.blqq.jnuzeros[0,iq2] / (2*np.pi*self.rmax)
               
-              ic2 =  (self.nq)*(qln1/self.qmax) 
-              jc2 =  (self.nq)*(qln2/self.qmax) 
+              ic2 =  (self.nq)*((qln1-self.qmin)/(self.qmax-self.qmin)) 
+              jc2 =  (self.nq)*((qln2-self.qmin)/(self.qmax-self.qmin)) 
               qlist.append( np.array([ic2, jc2]) )
 
 
-              ic = np.round( self.nq*(qln1/self.qmax) ).astype(int)
-              jc = np.round( self.nq*(qln2/self.qmax) ).astype(int)
-              if (ic>=nq) or (jc>=nq): continue 
+              ic = np.round( self.nq*((qln1-self.qmin)/(self.qmax-self.qmin)) ).astype(int)
+              jc = np.round( self.nq*((qln2-self.qmin)/(self.qmax-self.qmin)) ).astype(int)
+              if (ic>=nq) or (jc>=nq) or (ic<0) or (jc<0) : continue 
               qindices[iq,iq2,0] = ic
               qindices[iq,iq2,1] = jc             
 

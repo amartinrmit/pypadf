@@ -165,6 +165,14 @@ class paramsMODEL(params):
  
         self.add_parameter("subcellsize", -1.0, cmdline="--subcellsize" ,cmdline2="-scs", help="if greater than one, tile the volume into subcells and sum the subcell padfs.",
                         nargs=1,header=ch[0],pathflag=False)
+        
+        self.add_parameter("sphvol_conv_width", 1e8, cmdline="--sphvol_conv_width" ,cmdline2="-scw", help="gaussian angular convolution width scale factor (1.0 is goo) for the g2 function in spherical harmonic calculation. A number larger than nphivol means no convolution. ",
+                        nargs=1,header=ch[0],pathflag=False)
+        
+        self.add_parameter("blrr_reg", False, cmdline="--blrr_reg" ,cmdline2="-blreg", help="test regularise Blrr coefficients to remove low frequency artefacts. ",
+                        nargs=1,header=ch[0],pathflag=False)
+
+
 
 
     def read_config_file(self):

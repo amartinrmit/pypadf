@@ -14,7 +14,10 @@ import pyshtools as pysh
 from scipy.special import spherical_jn, legendre
 import multiprocessing as mp
 import copy
+import pathlib
 
+def pstr( path, append_text=""):
+    return str( (path/append_text).resolve())
 
 def thread_subcell_model_padf(cells, j, modelp, method, return_dict): 
     """
@@ -72,8 +75,8 @@ def thread_subcell_model_padf(cells, j, modelp, method, return_dict):
         #sphvol_evens += np.copy(modelp.sphvol_evens)
         #sphvol_odds += np.copy(modelp.sphvol_odds)
 
-        if j==0 and icell==0: 
-            modelp.write_subject_atoms_to_xyz( modelp.root+modelp.project+modelp.tag+'crop_tiled_circ.xyz')
+        #if j==0 and icell==0: 
+        #    modelp.write_subject_atoms_to_xyz( modelp.outpath+modelp.tag+'crop_tiled_circ.xyz')
 
     # store the output in the return dictionary
     return_dict[j] = [padfsum_evens, padfsum_odds]
@@ -207,7 +210,7 @@ class ModelPadfCalculator:
     """
 
     def __init__(self, outpath="", tag="", supercell_atoms="", subject_atoms="", rmin=0.0, rmax=10.0, nr=100,\
-                 nth=180, nthvol=180,nthreads=1, verbosity=1 ):
+                 nth=180, nthvol=180,nthreads=1, verbosity=1, sphvol_conv_width=1e8 ):
 
         self.outpath = outpath
         self.tag = tag
@@ -250,6 +253,7 @@ class ModelPadfCalculator:
         self.iteration_times = np.zeros(0)
         self.use_supercell = True
         self.use_atom_weights = True
+        self.sphvol_conv_width = sphvol_conv_width
 
     # Yes
     def parameter_check(self):
@@ -311,7 +315,7 @@ class ModelPadfCalculator:
 #            dst = self.root + self.project + self.subject_atoms
 #            shutil.copy(src, dst)
 #        else:
-        f = open(self.outpath + f'{self.tag}_mPADF_param_log.txt', 'w')
+        f = open( pstr(self.outpath, f'{self.tag}_mPADF_param_log.txt'), 'w')
         f.write("# log of input parameters for model PADF calculation\n")
         f.write('["model PADF"]\n')
         a = self.__dict__
@@ -324,18 +328,19 @@ class ModelPadfCalculator:
         """
         Writes out a summary of the calculation
         """
-        with open(self.outpath + f'{self.tag}_calculation_log.txt', 'w') as f:
+        with open( pstr(self.outpath, f'{self.tag}_calculation_log.txt'), 'w') as f:
             f.write(f'Calculation time: {self.calculation_time} s\n')
             f.write(f'Total number of interatomic vectors {len(self.interatomic_vectors)}\n')
             f.write(f'Total number of atoms in system {len(self.extended_atoms)}\n')
             f.write(f'Total number of contributing contacts {self.total_contribs}\n')
-        np.savetxt(self.outpath + f'{self.tag}_similarity_log.txt', np.array(self.loop_similarity_array))
+            #f.write(f'test message to say there is no sine theta division; pelase remove\n')
+        np.savetxt( pstr(self.outpath, f'{self.tag}_similarity_log.txt'), np.array(self.loop_similarity_array))
 
     def write_processor_summary(self, procnum=0, ns=0, ne=0, nvec=0, t=0):
         """
         Writes out a summary of the calculation
         """
-        with open(self.outpath + f'{self.tag}_proc{procnum}_calculation_log.txt', 'w') as f:
+        with open( pstr(self.outpath, f'{self.tag}_proc{procnum}_calculation_log.txt'), 'w') as f:
             f.write(f'Calculation time: {t} s\n')
             f.write(f'Total number of interatomic vectors {nvec}\n')
             f.write(f'Total number of (subject) atoms in system {ns}\n')
@@ -372,6 +377,8 @@ class ModelPadfCalculator:
             f'{self.subjectxyz}')  # Read the full asymmetric unit
         if self.com_cluster_flag:
             self.subject_atoms = self.clean_subject_atoms()
+    
+        print( "check z", self.subject_atoms[:,3])
 
         if self.verbosity>0:
             print(f'<subject_target_setup> Reading in extended atom set...')
@@ -386,9 +393,9 @@ class ModelPadfCalculator:
             self.extended_atoms = np.copy(self.subject_atoms)
         # if self.com_cluster_flag:
         #     self.output_cluster_xyz()       ## WRITE OUT THE CLUSTER GEOMETRIES
-        u.output_reference_xyz(self.subject_atoms, path=f'{self.tag}_clean_subject_atoms.xyz')
+        u.output_reference_xyz(self.subject_atoms, path=pstr(self.outpath,f'{self.tag}_clean_subject_atoms.xyz'))
         u.output_reference_xyz(self.extended_atoms,
-                               path=f'{self.tag}_clean_extended_atoms.xyz')
+                               path=pstr(self.outpath,f'{self.tag}_clean_extended_atoms.xyz'))
         return self.subject_atoms, self.extended_atoms
 
     # only if we keep serial calc 
@@ -697,8 +704,8 @@ class ModelPadfCalculator:
 
         np.array(self.n2_contacts)
         print(f'<pair_dist_calculation> {len(self.interatomic_vectors)} interatomic vectors')
-        if outputpairs: np.savetxt(self.outpath + self.tag + '_atomic_pairs.txt', self.n2_contacts)
-        if outputpairs: np.save(self.outpath + self.tag + '_interatomic_vectors.npy', self.interatomic_vectors)
+        if outputpairs: np.savetxt( pstr(self.outpath, self.tag + '_atomic_pairs.txt'), self.n2_contacts)
+        if outputpairs: np.save(pstr(self.outpath, self.tag + '_interatomic_vectors.npy'), self.interatomic_vectors)
         print(f'<pair_dist_calculation> ... interatomic distances calculated')
         pdf_r_range = np.arange(start=0, stop=self.rmax, step=(self.r_dist_bin / 10))
         n_atoms = len(self.extended_atoms)
@@ -715,10 +722,10 @@ class ModelPadfCalculator:
             adfr_corr[k] = n_atom_density * (1 / (4 * np.pi * rb ** 2 * n_atoms)) * adfr_int[k]
         pdf_arr = np.column_stack((adfr_r, adfr_corr))
         print(f'<pair_dist_calculation> PDF written to: ')
-        np.savetxt(self.outpath + self.tag + '_PDF.txt', pdf_arr)
-        np.savetxt(self.outpath + self.tag + '_APDF.txt', np.column_stack((adfr_r, adfr_int)))
-        print(f"{self.outpath + self.tag + '_PDF.txt'}")
-        print(f"{self.outpath + self.tag + '_APDF.txt'}")
+        np.savetxt(pstr(self.outpath, self.tag + '_PDF.txt'), pdf_arr)
+        np.savetxt(pstr(self.outpath, self.tag+ '_APDF.txt'), np.column_stack((adfr_r, adfr_int)))
+        print(f"{pstr(self.outpath, self.tag + '_PDF.txt')}")
+        print(f"{pstr(self.outpath, self.tag + '_APDF.txt')}")
         return self.interatomic_vectors
 
     # not used in spherical harmonic calculation
@@ -737,7 +744,7 @@ class ModelPadfCalculator:
         print(f'<trim_interatomic_vectors_to_probe> ..after trimming to > self.rmin : {len(c)} vectors')
         print(f'<trim_interatomic_vectors_to_probe> ..after trimming : {len(c)} vectors')
         self.interatomic_vectors = c
-        np.save(self.outpath + self.tag + '_interatomic_vectors_trim.npy', self.interatomic_vectors)
+        np.save(pstr(self.outpath, self.tag + '_interatomic_vectors_trim.npy'), self.interatomic_vectors)
 
 
     # the serial calculation
@@ -785,9 +792,9 @@ class ModelPadfCalculator:
                 break
 
         # Save the rolling PADF arrays
-        np.save(self.outpath + self.tag + '_mPADF_total_sum', self.rolling_Theta)
-        np.save(self.outpath + self.tag + '_mPADF_odds_sum', self.rolling_Theta_odds)
-        np.save(self.outpath + self.tag + '_mPADF_evens_sum', self.rolling_Theta_evens)
+        np.save( pstr(self.outpath, self.tag + '_mPADF_total_sum'), self.rolling_Theta)
+        np.save( pstr(self.outpath, self.tag + '_mPADF_odds_sum'), self.rolling_Theta_odds)
+        np.save( pstr(self.outpath, self.tag + '_mPADF_evens_sum'), self.rolling_Theta_evens)
 
         self.calculation_time = time.time() - global_start
         print(
@@ -941,9 +948,9 @@ class ModelPadfCalculator:
         #        break
 
         # Save the rolling PADF arrays
-        np.save(self.outpath + self.tag + '_mPADF_total_sum', self.rolling_Theta)
-        np.save(self.outpath + self.tag + '_mPADF_odds_sum', self.rolling_Theta_odds)
-        np.save(self.outpath + self.tag + '_mPADF_evens_sum', self.rolling_Theta_evens)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_total_sum'), self.rolling_Theta)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_odds_sum'), self.rolling_Theta_odds)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_evens_sum'), self.rolling_Theta_evens)
 
         self.calculation_time = time.time() - global_start
         print(
@@ -1015,9 +1022,9 @@ class ModelPadfCalculator:
           #      if norms[i]>2: print(i, vectors[i], norms[i], sphv[i,:])
 
           if use_atom_weights:
-                outvol, edges = np.histogramdd( sphv, bins=(nr,nth,nphi), range=((0,self.rmax),(0,np.pi),(0,2*np.pi)), weights=vectors[:,3])
+                outvol, edges = np.histogramdd( sphv, bins=(nr,nth,nphi), range=((0,self.rmax),(0,np.pi-np.pi/nth),(0,2*np.pi-np.pi/nth)), weights=vectors[:,3])
           else:
-                outvol, edges = np.histogramdd( sphv, bins=(nr,nth,nphi), range=((0,self.rmax),(0,np.pi),(0,2*np.pi)))
+                outvol, edges = np.histogramdd( sphv, bins=(nr,nth,nphi), range=((0,self.rmax),(0,np.pi-np.pi/nth),(0,2*np.pi-np.pi/nth)))
 
 
           #sphv[ix,2] += np.pi
@@ -1120,12 +1127,19 @@ class ModelPadfCalculator:
         #
         # SINTHETA CORRECTION (ASSUMING THETA SAMPLING)
         #  
+        
+        
         anglegrid = np.mgrid[:self.nr,:self.nthvol,:self.phivol,:2]
-        thgrid = anglegrid[1]*np.pi/self.nthvol
+        thgrid = (anglegrid[1]+0.5)*np.pi/self.nthvol
         sthgrid = np.sin(thgrid)
-        ith = sthgrid>1e-2
-        sphvol_oe[ith] = sphvol_oe[ith]/sthgrid[ith]
- 
+        tol = 1e-6
+        ith = sthgrid>=tol
+        ithc = sthgrid<tol
+        sphvol_oe[ith] = sphvol_oe[ith]/(sthgrid[ith]**1)
+        sphvol_oe[ithc] = 0.0        
+        
+        #print("\n\n no sin theta division applied\n")
+
         return_dict[j] = sphvol_oe
         
         stop = time.time()
@@ -1229,10 +1243,37 @@ class ModelPadfCalculator:
             self.thread_subject_atom_loop_sph(self.subject_atoms,0,sphvol_list)
             self.sphvol_evens = sphvol_list[0][:,:,:,0]
             self.sphvol_odds = sphvol_list[0][:,:,:,1]
-                                             
+
+        # HACK!!!
+        if self.sphvol_conv_width < self.phivol:
+            g = np.zeros( (self.nthvol, self.phivol)  )
+            xy = np.mgrid[:self.nthvol, :self.phivol]
+            x = np.roll(xy[0] - self.nthvol//2, self.nthvol//2,0)
+            y = np.roll(xy[1] - self.phivol//2, self.phivol//2, 1)
+            factor = self.sphvol_conv_width
+            wx, wy = factor*self.nthvol/self.nl, factor*self.phivol/self.nl
+            g = np.exp(-0.5*( (x/wx)**2 + (y/wy)**2 ))
+            fg = np.fft.fft2( g )
+
+            np.save( pstr(self.outpath, f"{self.tag}_gaussian.npy"), g)
+           
+             
+            for ir in range( self.nr ):
+                tmp = np.fft.fft2( self.sphvol_evens[ir,:,:])
+                self.sphvol_evens[ir,:,:] = np.fft.ifft2( np.conjugate(fg)*tmp )
+                tmp = np.fft.fft2( self.sphvol_odds[ir,:,:])
+                self.sphvol_odds[ir,:,:] = np.fft.ifft2( np.conjugate(fg)*tmp )
+            
+    
+        #self.sphvol_evens += np.roll( self.sphvol_evens, self.sphvol_evens.shape[2]//2,2)
+        #self.sphvol_odds += np.roll( self.sphvol_odds, self.sphvol_odds.shape[2]//2,2)
+        #self.sphvol_evens += self.sphvol_evens[:,:,::-1]                       
+        #self.sphvol_odds += self.sphvol_odds[:,:,::-1]                       
+        #self.sphvol_evens += self.sphvol_evens[:,::-1,:]                       
+        #self.sphvol_odds += self.sphvol_odds[:,::-1,:]                       
 
         # save the 3D pair distribution to file
-        np.save( self.outpath+f"{self.tag}_sphvol_evens.npy", self.sphvol_evens)
+        np.save( pstr(self.outpath, f"{self.tag}_sphvol_evens.npy"), self.sphvol_evens)
 
         # calculate the spherical harmonic coefficients
         coeffs_evens = np.zeros( (self.nr, 2, self.nl, self.nl))
@@ -1254,14 +1295,44 @@ class ModelPadfCalculator:
                     Blrr_evens[l,ir,ir2] += np.sum( coeffs_evens[ir,:,l,:]*coeffs_evens[ir2,:,l,:])
                     Blrr_odds[l,ir,ir2]  += np.sum( coeffs_odds[ir,:,l,:] *coeffs_odds[ir2,:,l,:] )
 
+
+
+        np.save( pstr(self.outpath, f"{self.tag}_blrr_evens.npy"), Blrr_evens)
+        np.save( pstr(self.outpath, f"{self.tag}_blrr_odds.npy"), Blrr_odds)
         
+       
+        if self.blrr_reg==True:
+             
+            for ir in range(self.nr):
+                for ir2 in range(self.nr):
+                    tmp = Blrr_evens[:,ir,ir2] #- Blrr_evens[0,ir,ir2]
+                    lvals = np.arange(len(tmp))
+                    lstart = len(tmp)//2
+                    lend = int(len(tmp)*0.8)
+                    mingrad = np.min( tmp[lstart:lend:2]/lvals[lstart:lend:2])
+                    ipos = np.where(tmp>0.0)
+                    update = tmp -mingrad*lvals
+                    Blrr_evens[:,ir,ir2] = 0.0
+                    Blrr_evens[update>0,ir,ir2] = update[update>0]
+                   
+                    tmp = Blrr_odds[:,ir,ir2] #- Blrr_odds[0,ir,ir2]
+                    mingrad = np.min( tmp[lstart:lend:2]/lvals[lstart:lend:2])
+                    #ipos = np.where(tmp>0.0)
+                    #Blrr_odds[ipos,ir,ir2] = tmp[ipos]-mingrad*lvals[ipos]
+                    update = tmp -mingrad*lvals
+                    Blrr_odds[:,ir,ir2] = 0.0
+                    Blrr_odds[update>0,ir,ir2] = update[update>0]
+
+            np.save( pstr(self.outpath, f"{self.tag}_blrr_evens_reg.npy"), Blrr_evens)
+            np.save( pstr(self.outpath, f"{self.tag}_blrr_odds_reg.npy"), Blrr_odds)
+
         coords = np.mgrid[:self.nr,:self.nr,:self.nth]
         r = coords[0]
         th = coords[2]*2*np.pi/self.nth
 
         # Convert the B_l(r,r') matrices into the PADF
-        self.rolling_Theta_odds =  self.Blrr_to_padf( Blrr_odds, (self.nr,self.nr,self.nth)) *np.abs(np.sin(th))
-        self.rolling_Theta_evens = self.Blrr_to_padf( Blrr_evens, (self.nr, self.nr, self.nth)) *np.abs(np.sin(th))
+        self.rolling_Theta_odds =  self.Blrr_to_padf( Blrr_odds, (self.nr,self.nr,self.nth), True) *np.abs(np.sin(th))
+        self.rolling_Theta_evens = self.Blrr_to_padf( Blrr_evens, (self.nr, self.nr, self.nth), True) *np.abs(np.sin(th))
 
 
         self.calculation_time = time.time() - global_start
@@ -1283,6 +1354,7 @@ class ModelPadfCalculator:
         #
         # Run the calculation!
         #
+        print("Check I can change it!")
 
         # a negative subcellsize means the calculation will not be split into subcells
         if self.subcellsize < 0.0:
@@ -1393,14 +1465,14 @@ class ModelPadfCalculator:
 
                             # output the first subcell's xyz coordinates for a check
                             if ia==0 and ib==0 and ic==0: 
-                                self.write_subject_atoms_to_xyz( self.root+self.project+self.tag+'crop_tiled_circ.xyz')
+                                self.write_subject_atoms_to_xyz( self.outpath+self.tag+'crop_tiled_circ.xyz')
            
                 self.rolling_Theta_evens = padfsum_evens
                 self.rolling_Theta_odds  = padfsum_odds
 
         # save the PADF output to file 
-        np.save(self.root + self.project + self.tag + '_mPADF_total_sum', self.rolling_Theta_odds + self.rolling_Theta_evens)
-        np.save(self.root + self.project + self.tag + '_mPADF_odds_sum', self.rolling_Theta_odds)
-        np.save(self.root + self.project + self.tag + '_mPADF_evens_sum', self.rolling_Theta_evens)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_total_sum'), self.rolling_Theta_odds + self.rolling_Theta_evens)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_odds_sum'), self.rolling_Theta_odds)
+        np.save(pstr(self.outpath, self.tag + '_mPADF_evens_sum'), self.rolling_Theta_evens)
     
         self.write_calculation_summary()

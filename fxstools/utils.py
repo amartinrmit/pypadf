@@ -193,10 +193,10 @@ def get_z(atom_name):
     # print(f'atom_name {atom_name}')
     for element in atoms.ELEMENTS:
         if atoms.ELEMENTS[element].symbol == atom_name:
-            # print(f'FOUND {atoms.ELEMENTS[element].symbol}')
+            #print(f'FOUND {atoms.ELEMENTS[element].symbol}')
             return atoms.ELEMENTS[element].atomic_number
-        else:
-            return 1
+    
+    return 1
 
 
 def get_id(z):

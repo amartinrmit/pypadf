@@ -44,13 +44,13 @@ if __name__ == '__main__':
     # This is the directory that contains the root directory for input/output files
     # (don't forget the final "/". If using windows may need "\\" for each one.)
     #
-    modelp.root = p.path_to_string(p.outpath.parents[0])+"/" 
+    #modelp.root = p.path_to_string(p.outpath.parents[0])+"/" 
 
     #
     # this is a directory for this specific project
     #
-    modelp.project = p.outpath.name+"/"
-    modelp.outpath = p.outpath.name+"/"
+    #modelp.project = p.outpath.name+"/"
+    modelp.outpath = p.outpath
 
     #
     # a meaningful sample tag
@@ -92,7 +92,8 @@ if __name__ == '__main__':
     # Use the atomic weights
     modelp.use_atom_weights = p.use_atom_weights
 
-
+    modelp.sphvol_conv_width = p.sphvol_conv_width
+    modelp.blrr_reg = p.blrr_reg
     '''
     Calculation mode.
     'stm'     :     Calculate 3D Theta(r,r',theta)
